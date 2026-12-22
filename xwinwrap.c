@@ -104,6 +104,17 @@ static pid_t pid = 0;
 static char **childArgv = 0;
 static int nChildArgv = 0;
 
+/* Clamp an -o opacity value to [0, 1] before scaling to a CARD32.
+ * Without the clamp, values above 1 wrap (e.g. 2.0 -> 0, an invisible
+ * window) and negative values become huge via the unsigned cast. */
+static unsigned int clamp_opacity(double value) {
+  if (value < 0.0)
+    value = 0.0;
+  else if (value > 1.0)
+    value = 1.0;
+  return (unsigned int)(value * OPAQUE);
+}
+
 static int addArguments(char **argv, int n) {
   char **newArgv;
   int i;
@@ -368,7 +379,7 @@ int main(int argc, char **argv) {
       noFocus = 1;
     } else if (strcmp(argv[i], "-o") == 0) {
       if (++i < argc)
-        opacity = (unsigned int)(atof(argv[i]) * OPAQUE);
+        opacity = clamp_opacity(atof(argv[i]));
     } else if (strcmp(argv[i], "-sh") == 0) {
       if (++i < argc) {
         if (strcasecmp(argv[i], "circle") == 0) {
